@@ -31,7 +31,7 @@ func main() {
 
 	flag.Parse()
 
-	if *wPtr < 0 || *wPtr > 10000 {
+	if *wPtr <= 0 || *wPtr > 10000 {
 		fmt.Println("Error: invalid number of words")
 		return
 	}
