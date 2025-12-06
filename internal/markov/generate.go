@@ -15,7 +15,6 @@ func (m *MarkovChain) Generate(startKey string, maxWords int) string {
 	for len(output) < maxWords {
 		suffixes, ok := m.chain[currentKey]
 
-		// Dead end check
 		if !ok || len(suffixes) == 0 {
 			break
 		}
