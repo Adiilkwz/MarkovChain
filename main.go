@@ -61,7 +61,7 @@ func main() {
 		return
 	}
 
-	if len(words) <= *lPtr {
+	if len(words) < *lPtr {
 		if *pPtr != "" {
 			fmt.Println("Error: input text too short for algorithm")
 			return
