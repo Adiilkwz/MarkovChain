@@ -4,9 +4,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"math/rand"
 	"os"
 	"strings"
+
+	"markovchain/internal/markov"
 )
 
 func main() {
@@ -63,92 +64,16 @@ func main() {
 		return
 	}
 
-	chain := make(map[string][]string)
+	mc := markov.NewMarkovChain(*lPtr)
 
-	prefixLen := *lPtr
+	mc.Build(words)
 
-	for i := 0; i < len(words)-prefixLen; i++ {
-		key := strings.Join(words[i:i+prefixLen], " ")
-		suffix := words[i+prefixLen]
-		chain[key] = append(chain[key], suffix)
+	startKey, err := mc.FindStartKey(words, *pPtr)
+	if err != nil {
+		fmt.Println(err.Error())
+		return
 	}
 
-	var startKey string
-
-	if *pPtr != "" {
-		pWords := strings.Fields(*pPtr)
-		if len(pWords) == 0 {
-			fmt.Println("Error: prefix not found in text")
-			return
-		}
-
-		found := false
-		for i := 0; i <= len(words)-len(pWords); i++ {
-			match := true
-			for j := 0; j < len(pWords); j++ {
-				if words[i+j] != pWords[j] {
-					match = false
-					break
-				}
-			}
-
-			if match {
-				// We found the user's string. Now check if we can form a valid state.
-				if i+prefixLen <= len(words) {
-					startKey = strings.Join(words[i:i+prefixLen], " ")
-
-					// LOGIC FIX FOR TEST 21 vs 24:
-					// If user provided a FULL prefix (len matches L), we must ensure
-					// it actually leads to new words (exists in chain).
-					// If user provided a PARTIAL prefix (len != L), we accept dead ends.
-					_, inChain := chain[startKey]
-					if len(pWords) == prefixLen && !inChain {
-						continue // Strict mode: This match is a dead end, keep looking
-					}
-
-					found = true
-					break
-				}
-			}
-		}
-
-		if !found {
-			fmt.Println("Error: prefix not found in text")
-			return
-		}
-	} else {
-		startKey = strings.Join(words[:prefixLen], " ")
-	}
-
-	var output []string
-
-	startWords := strings.Fields(startKey)
-	output = append(output, startWords...)
-
-	currentKey := startKey
-
-	for len(output) < *wPtr {
-		suffixes, ok := chain[currentKey]
-
-		if !ok || len(suffixes) == 0 {
-			break
-		}
-
-		nextIdx := rand.Intn(len(suffixes))
-		nextWord := suffixes[nextIdx]
-
-		output = append(output, nextWord)
-
-		oldWords := strings.Fields(currentKey)
-		newWords := append(oldWords[1:], nextWord)
-		currentKey = strings.Join(newWords, " ")
-	}
-
-	limit := *wPtr
-	if limit > len(output) {
-		limit = len(output)
-	}
-
-	finalOutput := output[:limit]
-	fmt.Println(strings.Join(finalOutput, " "))
+	result := mc.Generate(startKey, *wPtr)
+	fmt.Println(result)
 }
