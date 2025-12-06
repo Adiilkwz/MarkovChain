@@ -42,6 +42,12 @@ func main() {
 
 	rand.Seed(time.Now().UnixNano())
 
+	stat, _ := os.Stdin.Stat()
+	if (stat.Mode() & os.ModeCharDevice) != 0 {
+		fmt.Println("Error: no input text")
+		return
+	}
+
 	contentBytes, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		fmt.Println("Error: no input text")
